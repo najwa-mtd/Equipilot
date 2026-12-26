@@ -1,30 +1,51 @@
-# yaml-language-server: $schema=../schema.json
 security:
-    # https://symfony.com/doc/current/security.html#registering-the-user-hashing-passwords
-    password_hashers:
-        Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
 
-    # https://symfony.com/doc/current/security.html#loading-the-user-the-user-provider
-    providers:
-        users_in_memory: { memory: null }
+password_hashers: Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto' providers:
 
-    firewalls:
-        dev:
-            # Ensure dev tools and static assets are always allowed
-            pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
-            security: false
-        main:
-            lazy: true
-            provider: users_in_memory
-            user_checker_on_refresh: true
+app user_provider:
 
-            # Activate different ways to authenticate:
-            # https://symfony.com/doc/current/security.html#the-firewall
+entity:
 
-            # https://symfony.com/doc/current/security/impersonating_user.html
-            # switch_user: true
+class: App\Entity\User
 
-    # Note: Only the *first* matching rule is applied
-    access_control:
-        # - { path: ^/admin, roles: ROLE_ADMIN }
-        # - { path: ^/profile, roles: ROLE_USER }
+property: email
+
+role_hierarchy:
+
+ROLE ADMIN: ROLE USER
+
+firewalls:
+
+dev:
+
+main:
+
+pattern: ^/(_profiler|_wdt|assets|build)/
+
+security: false
+
+lazy: true
+
+provider: app_user_provider
+
+form_login:
+
+login_path: app_login
+
+check_path: app_login
+
+enable_csrf: true
+
+default_target_path: app_dashboard
+
+logout:
+
+path: app_logout
+
+access_control:
+
+{ path: ^/login, roles: PUBLIC_ACCESS }
+
+{ path: ^/admin, roles: ROLE_ADMIN }
+
+{ path: ^/, roles: ROLE_USER }
