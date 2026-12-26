@@ -5,36 +5,47 @@ namespace App\Entity;
 use App\Repository\TacheRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 #[ORM\Entity(repositoryClass: TacheRepository::class)]
 class Tache
 {
+    public const STATUTS = ['À faire' => 'a_faire', 'En cours' => 'en_cours', 'Terminée' => 'terminee'];
+    public const PRIORITES = ['Basse' => 'basse', 'Moyenne' => 'moyenne', 'Haute' => 'haute'];
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(length: 200)]
-    private ?string $Titre = null;
+    #[Assert\NotBlank]
+    #[ORM\Column(length: 150)]
+    private ?string $titre = null;
 
-    #[ORM\Column(length: 255)]
-    private ?string $DescriptionTa = null;
+    #[Assert\NotBlank]
+    #[ORM\Column(type: Types::TEXT)]
+    private ?string $description = null;
 
+    #[Assert\NotBlank]
     #[ORM\Column(length: 20)]
-    private ?string $Priorite = null;
+    private ?string $priorite = 'moyenne';
 
-    #[ORM\Column(length: 100)]
-    private ?string $statutTa = null;
+    #[Assert\NotBlank]
+    #[ORM\Column(length: 20)]
+    private ?string $statut = 'a_faire';
 
-    #[ORM\Column(type: Types::DATE_MUTABLE)]
-    private ?\DateTime $DateLimite = null;
-    
+    #[Assert\NotNull]
+    #[ORM\Column(type: Types::DATE_IMMUTABLE)]
+    private ?\DateTimeImmutable $dateLimite = null;
+
+    #[Assert\NotNull]
     #[ORM\ManyToOne(inversedBy: 'taches')]
     #[ORM\JoinColumn(nullable: false)]
     private ?Projet $projet = null;
 
     #[ORM\ManyToOne(inversedBy: 'taches')]
-    #[ORM\JoinColumn(nullable: true)]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
     private ?User $utilisateur = null;
 
     public function getId(): ?int
@@ -44,60 +55,60 @@ class Tache
 
     public function getTitre(): ?string
     {
-        return $this->Titre;
+        return $this->titre;
     }
 
-    public function setTitre(string $Titre): static
+    public function setTitre(?string $titre): static
     {
-        $this->Titre = $Titre;
+        $this->titre = $titre;
 
         return $this;
     }
 
-    public function getDescriptionTa(): ?string
+    public function getDescription(): ?string
     {
-        return $this->DescriptionTa;
+        return $this->description;
     }
 
-    public function setDescriptionTa(string $DescriptionTa): static
+    public function setDescription(?string $description): static
     {
-        $this->DescriptionTa = $DescriptionTa;
+        $this->description = $description;
 
         return $this;
     }
 
     public function getPriorite(): ?string
     {
-        return $this->Priorite;
+        return $this->priorite;
     }
 
-    public function setPriorite(string $Priorite): static
+    public function setPriorite(?string $priorite): static
     {
-        $this->Priorite = $Priorite;
+        $this->priorite = $priorite;
 
         return $this;
     }
 
-    public function getStatutTa(): ?string
+    public function getStatut(): ?string
     {
-        return $this->statutTa;
+        return $this->statut;
     }
 
-    public function setStatutTa(string $statutTa): static
+    public function setStatut(?string $statut): static
     {
-        $this->statutTa = $statutTa;
+        $this->statut = $statut;
 
         return $this;
     }
 
-    public function getDateLimite(): ?\DateTime
+    public function getDateLimite(): ?\DateTimeImmutable
     {
-        return $this->DateLimite;
+        return $this->dateLimite;
     }
 
-    public function setDateLimite(\DateTime $DateLimite): static
+    public function setDateLimite(?\DateTimeImmutable $dateLimite): static
     {
-        $this->DateLimite = $DateLimite;
+        $this->dateLimite = $dateLimite;
 
         return $this;
     }
@@ -124,5 +135,33 @@ class Tache
         $this->utilisateur = $utilisateur;
 
         return $this;
+    }
+
+    public function getStatutLabel(): string
+    {
+        return array_search($this->statut, self::STATUTS) ?: '';
+    }
+
+    public function getPrioriteLabel(): string
+    {
+        return array_search($this->priorite, self::PRIORITES) ?: '';
+    }
+
+    public function isEnRetard(): bool
+    {
+        return $this->dateLimite !== null
+            && $this->dateLimite < new \DateTimeImmutable('today')
+            && $this->statut !== 'terminee';
+    }
+
+    #[Assert\Callback]
+    public function validerResponsable(ExecutionContextInterface $context): void
+    {
+        if ($this->utilisateur && $this->projet
+            && $this->utilisateur->getEquipe() !== $this->projet->getEquipe()) {
+            $context->buildViolation('Ce membre n’est pas dans l’équipe du projet.')
+                ->atPath('utilisateur')
+                ->addViolation();
+        }
     }
 }

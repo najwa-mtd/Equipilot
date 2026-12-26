@@ -3,39 +3,50 @@
 namespace App\Entity;
 
 use App\Repository\ProjetRepository;
-use Doctrine\DBAL\Types\Types;
-use Doctrine\ORM\Mapping as ORM;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: ProjetRepository::class)]
 class Projet
 {
+    public const STATUTS = ['À faire' => 'a_faire', 'En cours' => 'en_cours', 'Terminé' => 'termine'];
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(length: 255)]
-    private ?string $NomPr = null;
-
+    #[Assert\NotBlank]
     #[ORM\Column(length: 150)]
-    private ?string $StatutPr = null;
+    private ?string $nom = null;
 
+    #[Assert\NotBlank]
+    #[ORM\Column(type: Types::TEXT)]
+    private ?string $description = null;
+
+    #[Assert\NotBlank]
+    #[ORM\Column(length: 20)]
+    private ?string $statut = 'a_faire';
+
+    #[Assert\NotNull]
     #[ORM\Column(type: Types::DATE_IMMUTABLE)]
-    private ?\DateTimeImmutable $DateDebut = null;
+    private ?\DateTimeImmutable $dateDebut = null;
 
+    #[Assert\NotNull]
+    #[Assert\GreaterThanOrEqual(propertyPath: 'dateDebut', message: 'La date de fin doit être après la date de début.')]
     #[ORM\Column(type: Types::DATE_IMMUTABLE)]
-    private ?\DateTimeImmutable $DateFin = null;
+    private ?\DateTimeImmutable $dateFin = null;
 
-    #[ORM\Column(length: 255)]
-    private ?string $DescriptionPr = null;
-
+    #[Assert\NotNull]
     #[ORM\ManyToOne(inversedBy: 'projets')]
     #[ORM\JoinColumn(nullable: false)]
     private ?Equipe $equipe = null;
 
-    #[ORM\OneToMany(targetEntity: Tache::class, mappedBy: 'projet')]
+    /** @var Collection<int, Tache> */
+    #[ORM\OneToMany(targetEntity: Tache::class, mappedBy: 'projet', cascade: ['remove'], orphanRemoval: true)]
     private Collection $taches;
 
     public function __construct()
@@ -48,67 +59,66 @@ class Projet
         return $this->id;
     }
 
-    public function getNomPr(): ?string
+    public function getNom(): ?string
     {
-        return $this->NomPr;
+        return $this->nom;
     }
 
-    public function setNomPr(string $NomPr): static
+    public function setNom(?string $nom): static
     {
-        $this->NomPr = $NomPr;
+        $this->nom = $nom;
 
         return $this;
     }
 
-    public function getStatutPr(): ?string
+    public function getDescription(): ?string
     {
-        return $this->StatutPr;
+        return $this->description;
     }
 
-    public function setStatutPr(string $StatutPr): static
+    public function setDescription(?string $description): static
     {
-        $this->StatutPr = $StatutPr;
+        $this->description = $description;
+
+        return $this;
+    }
+
+    public function getStatut(): ?string
+    {
+        return $this->statut;
+    }
+
+    public function setStatut(?string $statut): static
+    {
+        $this->statut = $statut;
 
         return $this;
     }
 
     public function getDateDebut(): ?\DateTimeImmutable
     {
-        return $this->DateDebut;
+        return $this->dateDebut;
     }
 
-    public function setDateDebut(\DateTimeImmutable $DateDebut): static
+    public function setDateDebut(?\DateTimeImmutable $dateDebut): static
     {
-        $this->DateDebut = $DateDebut;
+        $this->dateDebut = $dateDebut;
 
         return $this;
     }
 
     public function getDateFin(): ?\DateTimeImmutable
     {
-        return $this->DateFin;
+        return $this->dateFin;
     }
 
-    public function setDateFin(\DateTimeImmutable $DateFin): static
+    public function setDateFin(?\DateTimeImmutable $dateFin): static
     {
-        $this->DateFin = $DateFin;
+        $this->dateFin = $dateFin;
 
         return $this;
     }
 
-    public function getDescriptionPr(): ?string
-    {
-        return $this->DescriptionPr;
-    }
-
-    public function setDescriptionPr(string $DescriptionPr): static
-    {
-        $this->DescriptionPr = $DescriptionPr;
-
-        return $this;
-    }
-
-  
     public function getEquipe(): ?Equipe
     {
         return $this->equipe;
@@ -121,9 +131,7 @@ class Projet
         return $this;
     }
 
-    /**
-     * @return Collection<int, Tache>
-     */
+    /** @return Collection<int, Tache> */
     public function getTaches(): Collection
     {
         return $this->taches;
@@ -133,6 +141,7 @@ class Projet
     {
         if (!$this->taches->contains($tache)) {
             $this->taches->add($tache);
+            $tache->setProjet($this);
         }
 
         return $this;
@@ -140,8 +149,15 @@ class Projet
 
     public function removeTache(Tache $tache): static
     {
-        $this->taches->removeElement($tache);
+        if ($this->taches->removeElement($tache) && $tache->getProjet() === $this) {
+            $tache->setProjet(null);
+        }
 
         return $this;
+    }
+
+    public function getStatutLabel(): string
+    {
+        return array_search($this->statut, self::STATUTS) ?: '';
     }
 }

@@ -3,11 +3,15 @@
 namespace App\Entity;
 
 use App\Repository\DepartementRepository;
-use Doctrine\ORM\Mapping as ORM;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: DepartementRepository::class)]
+#[UniqueEntity('nom', message: 'Ce département existe déjà.')]
 class Departement
 {
     #[ORM\Id]
@@ -15,13 +19,16 @@ class Departement
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(length: 200)]
-    private ?string $NomDep = null;
+    #[Assert\NotBlank]
+    #[ORM\Column(length: 100)]
+    private ?string $nom = null;
 
-    #[ORM\Column(length: 255)]
-    private ?string $DescriptionDep = null;
+    #[Assert\NotBlank]
+    #[ORM\Column(type: Types::TEXT)]
+    private ?string $description = null;
 
-    #[ORM\OneToMany(targetEntity: Equipe::class, mappedBy: 'departement')] 
+    /** @var Collection<int, Equipe> */
+    #[ORM\OneToMany(targetEntity: Equipe::class, mappedBy: 'departement')]
     private Collection $equipes;
 
     public function __construct()
@@ -34,33 +41,31 @@ class Departement
         return $this->id;
     }
 
-    public function getNomDep(): ?string
+    public function getNom(): ?string
     {
-        return $this->NomDep;
+        return $this->nom;
     }
 
-    public function setNomDep(string $NomDep): static
+    public function setNom(?string $nom): static
     {
-        $this->NomDep = $NomDep;
+        $this->nom = $nom;
 
         return $this;
     }
 
-    public function getDescriptionDep(): ?string
+    public function getDescription(): ?string
     {
-        return $this->DescriptionDep;
+        return $this->description;
     }
 
-    public function setDescriptionDep(string $DescriptionDep): static
+    public function setDescription(?string $description): static
     {
-        $this->DescriptionDep = $DescriptionDep;
+        $this->description = $description;
 
         return $this;
     }
 
-    /**
-     * @return Collection<int, Equipe>
-     */
+    /** @return Collection<int, Equipe> */
     public function getEquipes(): Collection
     {
         return $this->equipes;
@@ -78,10 +83,8 @@ class Departement
 
     public function removeEquipe(Equipe $equipe): static
     {
-        if ($this->equipes->removeElement($equipe)) {
-            if ($equipe->getDepartement() === $this) {
-                $equipe->setDepartement(null);
-            }
+        if ($this->equipes->removeElement($equipe) && $equipe->getDepartement() === $this) {
+            $equipe->setDepartement(null);
         }
 
         return $this;

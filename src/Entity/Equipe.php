@@ -3,10 +3,11 @@
 namespace App\Entity;
 
 use App\Repository\EquipeRepository;
-use Doctrine\ORM\Mapping as ORM;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
-
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: EquipeRepository::class)]
 class Equipe
@@ -16,32 +17,31 @@ class Equipe
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(length: 255)]
-    private ?string $NomEq = null;
+    #[Assert\NotBlank]
+    #[ORM\Column(length: 100)]
+    private ?string $nom = null;
 
+    #[Assert\NotBlank]
+    #[ORM\Column(type: Types::TEXT)]
+    private ?string $description = null;
+
+    #[Assert\NotNull]
     #[ORM\ManyToOne(inversedBy: 'equipes')]
     #[ORM\JoinColumn(nullable: false)]
     private ?Departement $departement = null;
 
-    #[ORM\Column(length: 255)]
-    private ?string $DescriptionEq = null;
+    /** @var Collection<int, User> */
+    #[ORM\OneToMany(targetEntity: User::class, mappedBy: 'equipe')]
+    private Collection $membres;
 
-    /**
-     * @var Collection<int, Projet>
-     */
-    #[ORM\OneToMany(mappedBy: 'equipe', targetEntity: Projet::class)]
+    /** @var Collection<int, Projet> */
+    #[ORM\OneToMany(targetEntity: Projet::class, mappedBy: 'equipe')]
     private Collection $projets;
-
-    /**
-     * @var Collection<int, User>
-     */
-    #[ORM\OneToMany(mappedBy: 'equipe', targetEntity: User::class)]
-    private Collection $users;
 
     public function __construct()
     {
+        $this->membres = new ArrayCollection();
         $this->projets = new ArrayCollection();
-        $this->users = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -49,14 +49,26 @@ class Equipe
         return $this->id;
     }
 
-    public function getNomEq(): ?string
+    public function getNom(): ?string
     {
-        return $this->NomEq;
+        return $this->nom;
     }
 
-    public function setNomEq(string $NomEq): static
+    public function setNom(?string $nom): static
     {
-        $this->NomEq = $NomEq;
+        $this->nom = $nom;
+
+        return $this;
+    }
+
+    public function getDescription(): ?string
+    {
+        return $this->description;
+    }
+
+    public function setDescription(?string $description): static
+    {
+        $this->description = $description;
 
         return $this;
     }
@@ -73,21 +85,32 @@ class Equipe
         return $this;
     }
 
-    public function getDescriptionEq(): ?string
+    /** @return Collection<int, User> */
+    public function getMembres(): Collection
     {
-        return $this->DescriptionEq;
+        return $this->membres;
     }
 
-    public function setDescriptionEq(string $DescriptionEq): static
+    public function addMembre(User $membre): static
     {
-        $this->DescriptionEq = $DescriptionEq;
+        if (!$this->membres->contains($membre)) {
+            $this->membres->add($membre);
+            $membre->setEquipe($this);
+        }
 
         return $this;
     }
 
-    /**
-     * @return Collection<int, Projet>
-     */
+    public function removeMembre(User $membre): static
+    {
+        if ($this->membres->removeElement($membre) && $membre->getEquipe() === $this) {
+            $membre->setEquipe(null);
+        }
+
+        return $this;
+    }
+
+    /** @return Collection<int, Projet> */
     public function getProjets(): Collection
     {
         return $this->projets;
@@ -97,6 +120,7 @@ class Equipe
     {
         if (!$this->projets->contains($projet)) {
             $this->projets->add($projet);
+            $projet->setEquipe($this);
         }
 
         return $this;
@@ -104,31 +128,9 @@ class Equipe
 
     public function removeProjet(Projet $projet): static
     {
-        $this->projets->removeElement($projet);
-
-        return $this;
-    }
-
-    /**
-     * @return Collection<int, User>
-     */
-    public function getUsers(): Collection
-    {
-        return $this->users;
-    }
-
-    public function addUser(User $user): static
-    {
-        if (!$this->users->contains($user)) {
-            $this->users->add($user);
+        if ($this->projets->removeElement($projet) && $projet->getEquipe() === $this) {
+            $projet->setEquipe(null);
         }
-
-        return $this;
-    }
-
-    public function removeUser(User $user): static
-    {
-        $this->users->removeElement($user);
 
         return $this;
     }
