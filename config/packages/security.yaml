@@ -1,14 +1,16 @@
 security:
     password_hashers:
         Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
-
+#people log in by email
     providers:
         app_user_provider:
             entity:
+            #from entity user collumn email
                 class: App\Entity\User
                 property: email
 
     role_hierarchy:
+    #admin gets to do anything the user can
         ROLE_ADMIN: ROLE_USER
 
     firewalls:
@@ -28,5 +30,6 @@ security:
 
     access_control:
         - { path: ^/login, roles: PUBLIC_ACCESS }
+        - { path: ^/register, roles: PUBLIC_ACCESS }
         - { path: ^/admin, roles: ROLE_ADMIN }
         - { path: ^/, roles: ROLE_USER }

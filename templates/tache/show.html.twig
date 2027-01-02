@@ -1,0 +1,55 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Tache{% endblock %}
+
+{% block body %}
+    <h1>Tache</h1>
+
+    <table class="table">
+        <tbody>
+            <tr>
+                <th>Id</th>
+                <td>{{ tache.id }}</td>
+            </tr>
+            <tr>
+                <th>Titre</th>
+                <td>{{ tache.titre }}</td>
+            </tr>
+            <tr>
+                <th>Description</th>
+                <td>{{ tache.description }}</td>
+            </tr>
+            <tr>
+                <th>Priorite</th>
+                <td>{{ tache.priorite }}</td>
+            </tr>
+            <tr>
+                <th>Statut</th>
+                <td>{{ tache.statut }}</td>
+            </tr>
+            <tr>
+                <th>DateLimite</th>
+                <td>{{ tache.dateLimite ? tache.dateLimite|date('Y-m-d') : '' }}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <a href="{{ path('app_tache_index') }}">back to list</a>
+
+    <a href="{{ path('app_tache_edit', {'id': tache.id}) }}">edit</a>
+
+    {{ include('tache/_delete_form.html.twig') }}
+
+    {% if is_granted('ROLE_ADMIN') or tache.utilisateur == app.user %}
+    <form method="post" action="{{ path('app_tache_statut', {id: tache.id}) }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('statut' ~ tache.id) }}">
+        <select name="statut">
+            {% for s in ['à faire', 'en cours', 'terminée'] %}
+                <option value="{{ s }}" {{ tache.statut == s ? 'selected' }}>{{ s }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit">Changer le statut</button>
+    </form>
+{% endif %}
+
+{% endblock %}
